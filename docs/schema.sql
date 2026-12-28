@@ -1,12 +1,6 @@
--- 전기차 빈 충전기 알림 서비스 - MySQL 8.4 스키마
--- 기준: 프로젝트 기획서 PDF(2026.12.28) + 소셜 로그인(카카오·구글) + 통신이상 48시간 고장 의심 기준
--- 실제 API 응답 XML(getChargerStatus, getChargerInfo) 필드 검증 완료: 2026-12-28
--- JPA ddl-auto: validate 기준으로 이 파일이 테이블의 단일 진실 원천(SSOT)입니다.
-
 SET NAMES utf8mb4;
 SET time_zone = '+09:00';
 
--- 1. 충전소 (1주차)
 CREATE TABLE IF NOT EXISTS station (
     id              BIGINT AUTO_INCREMENT PRIMARY KEY,
     stat_id         VARCHAR(20)     NOT NULL COMMENT '충전소ID (API: statId)',
@@ -28,8 +22,6 @@ CREATE TABLE IF NOT EXISTS station (
     KEY idx_station_zcode_zscode (zcode, zscode)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='전기차 충전소';
 
--- 2. 충전기 및 최신 상태 (1주차)
--- 가까운 빈 충전기 조회 시 대용량 이력 테이블을 스캔하지 않도록 현재 상태를 함께 보관
 CREATE TABLE IF NOT EXISTS charger (
     id                  BIGINT AUTO_INCREMENT PRIMARY KEY,
     station_id          BIGINT          NOT NULL COMMENT '충전소 FK',
@@ -53,7 +45,6 @@ CREATE TABLE IF NOT EXISTS charger (
     CONSTRAINT fk_charger_station FOREIGN KEY (station_id) REFERENCES station (id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='충전기 및 최신 상태';
 
--- 3. 충전기 상태 이력 (1주차, 30일 보관 후 삭제)
 CREATE TABLE IF NOT EXISTS charger_status_history (
     id              BIGINT AUTO_INCREMENT PRIMARY KEY,
     charger_id      BIGINT      NOT NULL COMMENT '충전기 FK',
@@ -68,7 +59,6 @@ CREATE TABLE IF NOT EXISTS charger_status_history (
     CONSTRAINT fk_history_charger FOREIGN KEY (charger_id) REFERENCES charger (id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='충전기 상태 변경 이력';
 
--- 4. 수집 로그 (1주차, 수집 실패/누락 시간대 재처리 및 수집 멈춤 경보용)
 CREATE TABLE IF NOT EXISTS collect_log (
     id              BIGINT AUTO_INCREMENT PRIMARY KEY,
     api_type        VARCHAR(20)     NOT NULL COMMENT '수집 API (STATUS, INFO)',
@@ -85,7 +75,6 @@ CREATE TABLE IF NOT EXISTS collect_log (
     KEY idx_collect_log_success_started (success, started_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='공공데이터 API 수집 로그';
 
--- 5. 사용자 (2주차, 일반 이메일/비밀번호 JWT + 소셜 로그인 KAKAO/GOOGLE)
 CREATE TABLE IF NOT EXISTS users (
     id              BIGINT AUTO_INCREMENT PRIMARY KEY,
     email           VARCHAR(150)    NOT NULL COMMENT '이메일 (알림 수신 주소)',
@@ -101,7 +90,6 @@ CREATE TABLE IF NOT EXISTS users (
     UNIQUE KEY uk_users_provider_id (provider, provider_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='사용자';
 
--- 6. 충전소 찜 및 알림 조건 (2~3주차)
 CREATE TABLE IF NOT EXISTS favorite_station (
     id              BIGINT AUTO_INCREMENT PRIMARY KEY,
     user_id         BIGINT      NOT NULL COMMENT '사용자 FK',
@@ -119,7 +107,6 @@ CREATE TABLE IF NOT EXISTS favorite_station (
     CONSTRAINT fk_favorite_station FOREIGN KEY (station_id) REFERENCES station (id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='충전소 찜 및 알림 조건';
 
--- 7. 사용자 고장 신고 (3주차)
 CREATE TABLE IF NOT EXISTS fault_report (
     id              BIGINT AUTO_INCREMENT PRIMARY KEY,
     user_id         BIGINT          NOT NULL COMMENT '신고 사용자 FK',
@@ -132,7 +119,6 @@ CREATE TABLE IF NOT EXISTS fault_report (
     CONSTRAINT fk_fault_report_charger FOREIGN KEY (charger_id) REFERENCES charger (id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='사용자 충전기 고장 신고';
 
--- 8. 알림 이력 겸 발송 큐 (4주차, 이메일 단일화 + 재시도 + 중복 발송 방지)
 CREATE TABLE IF NOT EXISTS notification (
     id              BIGINT AUTO_INCREMENT PRIMARY KEY,
     user_id         BIGINT          NOT NULL COMMENT '수신 사용자 FK',
@@ -153,7 +139,6 @@ CREATE TABLE IF NOT EXISTS notification (
     CONSTRAINT fk_notification_history FOREIGN KEY (history_id) REFERENCES charger_status_history (id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='알림 이력 및 이메일 발송 큐';
 
--- 9. 충전소 시간대·요일별 혼잡도 요약 (5주차, 새벽 집계 배치)
 CREATE TABLE IF NOT EXISTS congestion_summary (
     id              BIGINT AUTO_INCREMENT PRIMARY KEY,
     station_id      BIGINT          NOT NULL COMMENT '충전소 FK',

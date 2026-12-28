@@ -28,22 +28,24 @@ ev:
   api:
     base-url: https://apis.data.go.kr/B552584/EvCharger
     service-key: ${EV_API_KEY:}
-    zcode: 41          # 경기도
-    period-minutes: 5  # 최근 5분 변경분 조회 (3분 주기 실행 시 일 480회)
+    zcode: "11"
+    target-zscodes: []
+    period-minutes: 5
     data-type: XML
-    ansan-codes:
-      - 41270          # 안산시
-      - 41271          # 안산시 상록구 (fallback)
-      - 41273          # 안산시 단원구 (fallback)
+    num-of-rows: 9999
+    connect-timeout-ms: 5000
+    read-timeout-ms: 15000
+    scheduler:
+      enabled: ${EV_SCHEDULER_ENABLED:true}
 
   fault:
-    comm-error-threshold-hours: 48  # 통신이상(stat=1) 48시간(2일) 이상 지속 시 고장 의심
+    comm-error-threshold-hours: 48
 
   auth:
     jwt:
       secret: ${JWT_SECRET:change-this-secret-key-in-production-at-least-32-bytes}
-      access-token-expiration-ms: 1800000   # 30분
-      refresh-token-expiration-ms: 604800000 # 7일
+      access-token-expiration-ms: 1800000
+      refresh-token-expiration-ms: 604800000
     oauth2:
       kakao:
         client-id: ${KAKAO_CLIENT_ID:}
