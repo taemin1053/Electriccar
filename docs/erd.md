@@ -15,16 +15,16 @@ erDiagram
         bigint id PK
         varchar stat_id UK "충전소ID"
         varchar busi_id "기관ID"
-        varchar stat_nm "충전소명 [가이드 확인]"
-        varchar addr "주소 [가이드 확인]"
-        decimal lat "위도 [가이드 확인]"
-        decimal lng "경도 [가이드 확인]"
+        varchar stat_nm "충전소명"
+        varchar addr "주소"
+        decimal lat "위도"
+        decimal lng "경도"
         varchar zcode "시도 코드 (41)"
         varchar zscode "시군구 코드"
-        varchar kind "구분 코드 [가이드 확인]"
-        varchar kind_detail "상세 코드 [가이드 확인]"
-        varchar use_time "이용시간 [가이드 확인]"
-        char parking_free "무료주차 [가이드 확인]"
+        varchar kind "구분 코드"
+        varchar kind_detail "상세 코드"
+        varchar use_time "이용시간"
+        char parking_free "무료주차"
     }
 
     charger {
@@ -33,13 +33,13 @@ erDiagram
         varchar stat_id UK "충전소ID"
         varchar chger_id UK "충전기ID"
         varchar chger_type "타입 코드 (01~11)"
-        decimal output_kw "출력 kW [가이드 확인]"
-        varchar method "충전방식 [가이드 확인]"
+        decimal output_kw "출력 kW"
+        varchar method "충전방식"
         tinyint stat "현재 상태 코드"
         datetime stat_upd_dt "상태 갱신 일시"
-        datetime last_tsdt "마지막 시작 [가이드 확인]"
-        datetime last_tedt "마지막 종료 [가이드 확인]"
-        datetime now_tsdt "현재 시작 [가이드 확인]"
+        datetime last_tsdt "마지막 시작"
+        datetime last_tedt "마지막 종료"
+        datetime now_tsdt "현재 시작"
         datetime comm_error_since "통신이상 시작 시각"
         tinyint fault_suspected "고장 의심 여부"
     }
@@ -50,7 +50,7 @@ erDiagram
         tinyint prev_stat "이전 상태"
         tinyint stat "변경 상태"
         datetime stat_upd_dt "갱신 일시"
-        datetime now_tsdt "현재 시작 [가이드 확인]"
+        datetime now_tsdt "현재 시작"
     }
 
     user {

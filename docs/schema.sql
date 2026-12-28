@@ -1,6 +1,7 @@
 -- 전기차 빈 충전기 알림 서비스 - MySQL 8.4 스키마 초안
 -- JPA ddl-auto: validate 기준으로 이 파일이 테이블의 단일 진실 원천(SSOT)입니다.
--- [가이드 확인] 표시된 컬럼명은 OpenAPI활용가이드_v1.25.docx 및 실제 API 응답 XML과 대조 후 확정하세요.
+-- 실제 API 응답 XML(getChargerStatus, getChargerInfo) 검증 완료: 2026-12-28
+-- 상태 코드·타입 코드 뜻은 OpenAPI활용가이드_v1.25.docx 원문과 최종 대조하세요.
 
 SET NAMES utf8mb4;
 SET time_zone = '+09:00';
@@ -10,16 +11,16 @@ CREATE TABLE IF NOT EXISTS station (
     id              BIGINT AUTO_INCREMENT PRIMARY KEY,
     stat_id         VARCHAR(20)     NOT NULL COMMENT '충전소ID (API: statId)',
     busi_id         VARCHAR(10)     NULL     COMMENT '기관아이디/운영사 (API: busiId)',
-    stat_nm         VARCHAR(150)    NOT NULL COMMENT '[가이드 확인] 충전소명 (getChargerInfo: statNm)',
-    addr            VARCHAR(255)    NULL     COMMENT '[가이드 확인] 주소 (getChargerInfo: addr)',
-    lat             DECIMAL(10, 7)  NULL     COMMENT '[가이드 확인] 위도 (getChargerInfo: lat)',
-    lng             DECIMAL(10, 7)  NULL     COMMENT '[가이드 확인] 경도 (getChargerInfo: lng)',
+    stat_nm         VARCHAR(150)    NOT NULL COMMENT '충전소명 (getChargerInfo: statNm)',
+    addr            VARCHAR(255)    NULL     COMMENT '주소 (getChargerInfo: addr)',
+    lat             DECIMAL(10, 7)  NULL     COMMENT '위도 (getChargerInfo: lat)',
+    lng             DECIMAL(10, 7)  NULL     COMMENT '경도 (getChargerInfo: lng)',
     zcode           VARCHAR(2)      NULL     COMMENT '시도 코드 (경기도: 41)',
     zscode          VARCHAR(5)      NULL     COMMENT '시군구 코드 (안산: 41270, 상록: 41271, 단원: 41273)',
-    kind            VARCHAR(10)     NULL     COMMENT '[가이드 확인] 충전소 구분 코드',
-    kind_detail     VARCHAR(10)     NULL     COMMENT '[가이드 확인] 충전소 구분 상세 코드',
-    use_time        VARCHAR(100)    NULL     COMMENT '[가이드 확인] 이용 가능 시간',
-    parking_free    CHAR(1)         NULL     COMMENT '[가이드 확인] 무료주차 여부 (Y/N)',
+    kind            VARCHAR(10)     NULL     COMMENT '충전소 구분 코드 (getChargerInfo: kind)',
+    kind_detail     VARCHAR(10)     NULL     COMMENT '충전소 구분 상세 코드 (getChargerInfo: kindDetail)',
+    use_time        VARCHAR(100)    NULL     COMMENT '이용 가능 시간 (getChargerInfo: useTime)',
+    parking_free    CHAR(1)         NULL     COMMENT '무료주차 여부 Y/N (getChargerInfo: parkingFree)',
     created_at      DATETIME(6)     NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     updated_at      DATETIME(6)     NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
     UNIQUE KEY uk_station_stat_id (stat_id),
@@ -34,13 +35,13 @@ CREATE TABLE IF NOT EXISTS charger (
     stat_id             VARCHAR(20)     NOT NULL COMMENT '충전소ID (API: statId)',
     chger_id            VARCHAR(10)     NOT NULL COMMENT '충전기ID (충전소 내 유일, API: chgerId)',
     chger_type          VARCHAR(2)      NULL     COMMENT '충전기 타입 코드 (01~11, 급속 판별은 output kW 우선)',
-    output_kw           DECIMAL(6, 2)   NULL     COMMENT '[가이드 확인] 충전 용량 kW (getChargerInfo: output)',
-    method              VARCHAR(20)     NULL     COMMENT '[가이드 확인] 충전 방식 (단독/동시)',
+    output_kw           DECIMAL(6, 2)   NULL     COMMENT '충전 용량 kW (getChargerInfo: output)',
+    method              VARCHAR(20)     NULL     COMMENT '충전 방식 단독/동시 (getChargerInfo: method)',
     stat                TINYINT         NOT NULL DEFAULT 0 COMMENT '상태 코드 (0:알수없음, 1:통신이상, 2:충전대기, 3:충전중, 4:운영중지, 5:점검중, 6:예약중, 9:상태미확인)',
     stat_upd_dt         DATETIME        NULL     COMMENT '최근 상태 갱신 일시 (API: statUpdDt, yyyyMMddHHmmss)',
-    last_tsdt           DATETIME        NULL     COMMENT '[가이드 확인] 마지막 충전 시작 시각 (API: lastTsdt)',
-    last_tedt           DATETIME        NULL     COMMENT '[가이드 확인] 마지막 충전 종료 시각 (API: lastTedt)',
-    now_tsdt            DATETIME        NULL     COMMENT '[가이드 확인] 현재 충전 시작 시각 (API: nowTsdt)',
+    last_tsdt           DATETIME        NULL     COMMENT '마지막 충전 시작 시각 (API: lastTsdt)',
+    last_tedt           DATETIME        NULL     COMMENT '마지막 충전 종료 시각 (API: lastTedt)',
+    now_tsdt            DATETIME        NULL     COMMENT '현재 충전 시작 시각 (API: nowTsdt)',
     comm_error_since    DATETIME        NULL     COMMENT '통신이상(stat=1) 최초 진입 시각 (48시간 지속 시 고장 의심 판정)',
     fault_suspected     TINYINT(1)      NOT NULL DEFAULT 0 COMMENT '고장 의심 여부 (stat 4·5 즉시, stat 1은 48시간 이상)',
     created_at          DATETIME(6)     NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
@@ -58,7 +59,7 @@ CREATE TABLE IF NOT EXISTS charger_status_history (
     prev_stat       TINYINT     NULL     COMMENT '변경 직전 상태 코드',
     stat            TINYINT     NOT NULL COMMENT '변경 후 상태 코드',
     stat_upd_dt     DATETIME    NOT NULL COMMENT '상태 갱신 일시 (API: statUpdDt)',
-    now_tsdt        DATETIME    NULL     COMMENT '[가이드 확인] 현재 충전 시작 시각 (API: nowTsdt)',
+    now_tsdt        DATETIME    NULL     COMMENT '현재 충전 시작 시각 (API: nowTsdt)',
     created_at      DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     UNIQUE KEY uk_history_charger_upd (charger_id, stat_upd_dt),
     KEY idx_history_transition (stat, prev_stat, stat_upd_dt),
